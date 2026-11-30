@@ -10,13 +10,13 @@ hide_table_of_contents: true
 
 Apache Asyncband™ (Incubating) software provides composable, runtime-agnostic concurrency primitives for async Rust. Its official distribution channel is the source release published through the ASF distribution system. The project maintains the current release line with monotonic releases rather than backporting to older release branches.
 
-The latest official release is **0.8.0**:
+The latest official release is **0.8.1**:
 
 | Artifact       | Link                                                                                                                                                              |
 | -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Source archive | [apache-asyncband-0.8.0-incubating-src.tar.gz](https://www.apache.org/dyn/closer.lua/incubator/asyncband/0.8.0/apache-asyncband-0.8.0-incubating-src.tar.gz)      |
-| PGP signature  | [apache-asyncband-0.8.0-incubating-src.tar.gz.asc](https://downloads.apache.org/incubator/asyncband/0.8.0/apache-asyncband-0.8.0-incubating-src.tar.gz.asc)       |
-| SHA-512        | [apache-asyncband-0.8.0-incubating-src.tar.gz.sha512](https://downloads.apache.org/incubator/asyncband/0.8.0/apache-asyncband-0.8.0-incubating-src.tar.gz.sha512) |
+| Source archive | [apache-asyncband-0.8.1-incubating-src.tar.gz](https://www.apache.org/dyn/closer.lua/incubator/asyncband/0.8.1/apache-asyncband-0.8.1-incubating-src.tar.gz)      |
+| PGP signature  | [apache-asyncband-0.8.1-incubating-src.tar.gz.asc](https://downloads.apache.org/incubator/asyncband/0.8.1/apache-asyncband-0.8.1-incubating-src.tar.gz.asc)       |
+| SHA-512        | [apache-asyncband-0.8.1-incubating-src.tar.gz.sha512](https://downloads.apache.org/incubator/asyncband/0.8.1/apache-asyncband-0.8.1-incubating-src.tar.gz.sha512) |
 | Signing keys   | [KEYS](https://downloads.apache.org/incubator/asyncband/KEYS)                                                                                                     |
 
 ### Verifying a release
@@ -29,8 +29,8 @@ curl -O https://downloads.apache.org/incubator/asyncband/KEYS
 gpg --import KEYS
 
 # Verify the detached PGP signature and SHA-512 checksum:
-gpg --verify apache-asyncband-0.8.0-incubating-src.tar.gz.asc apache-asyncband-0.8.0-incubating-src.tar.gz
-sha512sum -c apache-asyncband-0.8.0-incubating-src.tar.gz.sha512
+gpg --verify apache-asyncband-0.8.1-incubating-src.tar.gz.asc apache-asyncband-0.8.1-incubating-src.tar.gz
+sha512sum -c apache-asyncband-0.8.1-incubating-src.tar.gz.sha512
 ```
 
 For full instructions, refer to the Apache guide on [verifying the integrity of Apache project releases](https://www.apache.org/info/verification.html).
