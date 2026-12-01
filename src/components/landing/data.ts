@@ -531,16 +531,26 @@ impl SchemaRegistry {
 		docHref: 'https://docs.rs/asyncband/*/asyncband/phaser/struct.Phaser.html',
 		docLabel: 'View Phaser docs',
 		code: `use asyncband::phaser::{Closed, Phaser};
+use tokio::task::JoinSet;
 
 pub async fn start_gate(workers: usize) -> Result<(), Closed> {
     let phaser = Phaser::new();
     let setup = phaser.register_one()?;
-    let parties = phaser.register(workers)?;
+    let mut tasks = JoinSet::new();
 
-    // Release every waiting participant once setup finishes.
+    for (id, mut party) in phaser.register(workers)?.enumerate() {
+        tasks.spawn(async move {
+            prepare_worker(id).await;
+            party.wait().await?;
+            run_worker(id).await;
+            Ok::<(), Closed>(())
+        });
+    }
+
+    prepare_service().await;
     setup.deregister()?;
-    for mut party in parties {
-        party.wait().await?;
+    for result in tasks.join_all().await {
+        result?;
     }
     Ok(())
 }`
