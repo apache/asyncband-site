@@ -535,9 +535,12 @@ impl SchemaRegistry {
 pub async fn start_gate(workers: usize) -> Result<(), Closed> {
     let phaser = Phaser::new();
     let setup = phaser.register_one()?;
-    let parties = phaser.register(workers)?;
+    let mut parties: Vec<_> = phaser.register(workers)?.collect();
 
-    // Release every waiting participant once setup finishes.
+    // Record every arrival before waiting for the phase to advance.
+    for party in &mut parties {
+        party.arrive()?;
+    }
     setup.deregister()?;
     for mut party in parties {
         party.wait().await?;
