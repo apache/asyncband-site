@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <feed xmlns="http://www.w3.org/2005/Atom">
     <id>https://asyncband.apache.org/blog/</id>
-    <title>Apache Asyncband™ (Incubating) Blog</title>
+    <title>Apache Asyncband™ Blog</title>
     <updated>2026-10-24T00:00:00.000Z</updated>
     <generator>https://github.com/jpmonette/feed</generator>
     <link rel="alternate" href="https://asyncband.apache.org/blog/"/>
-    <subtitle>Apache Asyncband™ (Incubating) Blog</subtitle>
+    <subtitle>Apache Asyncband™ Blog</subtitle>
     <icon>https://asyncband.apache.org/favicon.svg</icon>
     <entry>
         <title type="html"><![CDATA[Coalescing Concurrent Work with Singleflight]]></title>
