@@ -26,16 +26,15 @@ export function Hero(): ReactNode {
 			<div className="ab-container">
 				<div className={styles.heroInner}>
 					<div>
-						<span className="ab-eyebrow">Apache Asyncband™ (Incubating) · Async Rust</span>
+						<span className="ab-eyebrow">Apache Asyncband™ · Async Rust</span>
 						<h1 className={styles.heroTitle}>
 							Sync. Signal.
 							<br />
 							<span className={styles.heroTitleAccent}>Coordinate.</span>
 						</h1>
 						<p className={styles.heroLede}>
-							Apache Asyncband™ (Incubating) software provides runtime-agnostic concurrency
-							primitives built on standard Rust futures, without pulling an executor into your
-							dependency tree.
+							Apache Asyncband™ software provides runtime-agnostic concurrency primitives built on
+							standard Rust futures, without pulling an executor into your dependency tree.
 						</p>
 						<div className={styles.heroActions}>
 							<a className={`${styles.btn} ${styles.btnPrimary}`} href="#primitives">
@@ -326,8 +325,8 @@ export function FinalCta(): ReactNode {
 						<span className={`ab-eyebrow ${styles.finalEyebrow}`}>Start building</span>
 						<h2 className={styles.finalCtaTitle}>Add only the primitives you need.</h2>
 						<p className={styles.finalCtaLede}>
-							Apache Asyncband (Incubating) 0.8.1 ships as a verified ASF source release and on
-							crates.io for Rust 1.86.0 and newer.
+							Apache Asyncband 0.8.1 ships as a verified ASF source release and on crates.io for
+							Rust 1.86.0 and newer.
 						</p>
 						<div className={styles.finalCtaActions}>
 							<Link className={`${styles.btn} ${styles.btnPrimary}`} to={DOCS_URL}>

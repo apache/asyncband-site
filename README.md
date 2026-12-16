@@ -1,6 +1,6 @@
-# Apache Asyncband™ (Incubating) Website
+# Apache Asyncband™ Website
 
-This repository contains the source for the Apache Asyncband™ (Incubating) website. Read the project [DISCLAIMER](DISCLAIMER) and learn what [incubation](https://incubator.apache.org/policy/incubation.html) means.
+This repository contains the source for the Apache Asyncband™ website.
 
 ## Developing
 
@@ -52,7 +52,7 @@ Deleting `preview/<name>` removes the generated `site/<name>-staging` branch. So
 
 ## Branding
 
-The first and most prominent mentions must use the full form: **Apache Asyncband™** (and **Apache Asyncband™ (Incubating)** while undergoing incubation) for any individual usage (webpage, handout, slides, etc.). Depending on the context and writing style, you should use the full form of the name sufficiently often to ensure that readers clearly understand the association of both the Asyncband project and the Asyncband software product to the ASF as the parent organization.
+The first and most prominent mentions must use the full form: **Apache Asyncband™** for any individual usage (webpage, handout, slides, etc.). Depending on the context and writing style, you should use the full form of the name sufficiently often to ensure that readers clearly understand the association of both the Asyncband project and the Asyncband software product to the ASF as the parent organization.
 
 For more details, see the [Apache Product Name Usage Guide](https://www.apache.org/foundation/marks/guide).
 

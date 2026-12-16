@@ -1,12 +1,12 @@
 ---
 title: Community
-description: How Apache Asyncband™ (Incubating) is governed and where to ask questions, discuss designs, report issues, and contribute.
+description: How Apache Asyncband™ is governed and where to ask questions, discuss designs, report issues, and contribute.
 hide_table_of_contents: true
 ---
 
-# Apache Asyncband™ (Incubating) Community
+# Apache Asyncband™ Community
 
-Apache Asyncband™ (Incubating) is an effort undergoing incubation at the [Apache Software Foundation](https://www.apache.org/), sponsored by the [Apache Incubator PMC](https://incubator.apache.org/). Project governance, release votes, and design decisions happen in the open following the [Apache Way](https://www.apache.org/theapacheway/).
+Apache Asyncband™ is an open-source Top-Level Project at the [Apache Software Foundation](https://www.apache.org/). Project governance, release votes, and design decisions happen in the open following the [Apache Way](https://www.apache.org/theapacheway/).
 
 ## Mailing lists
 
@@ -36,9 +36,9 @@ Contributions of all kinds are welcome, including bug reports, benchmark cases, 
 
 ## Governance and decision-making
 
-* **Project roster**: The public list of active PPMC members, committers, and mentors is maintained on the [Apache Phonebook](https://people.apache.org/phonebook.html?podling=asyncband).
+* **Project roster**: The public list of active PMC members and committers is maintained on the [Apache Phonebook](https://people.apache.org/phonebook.html?pmc=asyncband).
 * **Written asynchronous discussion**: Substantive architecture, API contract, roadmap, release, and governance discussions happen in writing on `dev@asyncband.apache.org` or in public GitHub issues and pull requests. Any off-list or synchronous discussion that affects the project is summarized back to `dev@asyncband.apache.org` before a decision is finalized.
-* **Consensus and voting**: Routine code and documentation changes proceed through pull request review and [lazy consensus](https://community.apache.org/committers/lazyConsensus.html). Software releases, committer and PPMC elections, and formal policy decisions follow standard [Apache voting rules](https://www.apache.org/foundation/voting.html) (`+1` / `0` / `-1`, open for at least 72 hours). Release votes require at least three binding `+1` votes and more `+1` than `-1` votes on `dev@asyncband.apache.org`, followed during incubation by approval from the Apache Incubator PMC on `general@incubator.apache.org`.
+* **Consensus and voting**: Routine code and documentation changes proceed through pull request review and [lazy consensus](https://community.apache.org/committers/lazyConsensus.html). Software releases, committer and PMC elections, and formal policy decisions follow standard [Apache voting rules](https://www.apache.org/foundation/voting.html) (`+1` / `0` / `-1`, open for at least 72 hours). Release votes require at least three binding `+1` votes from PMC members and more binding `+1` than `-1` votes on `dev@asyncband.apache.org`.
 * **Vetoes**: Per Apache voting rules, vetoes (`-1`) apply only to code modifications and must be accompanied by a clear technical explanation.
 * **Maturity assessment**: See the [Community Report & Maturity Assessment](/community/maturity/) for a point-in-time evaluation against the [Apache Project Maturity Model](https://community.apache.org/apache-way/apache-project-maturity-model.html).
 
@@ -47,8 +47,8 @@ Contributions of all kinds are welcome, including bug reports, benchmark cases, 
 Apache Asyncband operates as a meritocracy in which contributors participate as individuals rather than representatives of an employer or organization:
 
 * **Contributors**: Anyone who reports bugs, joins design discussions, reviews pull requests, writes documentation, or submits code.
-* **Committers**: Contributors who demonstrate sustained, constructive engagement and good engineering judgment may be nominated by any PPMC member and elected by private PPMC vote following the [ASF Incubator PPMC guide](https://incubator.apache.org/guides/ppmc.html). Committers sign the [Apache Individual Contributor License Agreement (ICLA)](https://www.apache.org/licenses/contributor-agreements.html#clas), hold write access to project repositories, and help review contributions.
-* **PPMC members**: Committers who take ongoing responsibility for project stewardship, release verification and voting, contributor mentorship, security response, and Incubator board reporting may be elected to the Podling Project Management Committee (PPMC).
+* **Committers**: Contributors who demonstrate sustained, constructive engagement and good engineering judgment may be nominated by any PMC member and elected by private PMC vote following the [ASF PMC guide](https://www.apache.org/dev/pmc.html). Committers sign the [Apache Individual Contributor License Agreement (ICLA)](https://www.apache.org/licenses/contributor-agreements.html#clas), hold write access to project repositories, and help review contributions.
+* **PMC members**: Committers who take ongoing responsibility for project stewardship, release verification and voting, contributor mentorship, security response, and ASF Board reporting may be elected to the Project Management Committee (PMC).
 
 ## Security
 
@@ -56,7 +56,7 @@ Do not report suspected security vulnerabilities in public GitHub issues or mail
 
 ## Branding and trademarks
 
-The first and most prominent mentions of the project or software must use the full form **Apache Asyncband™** (and **Apache Asyncband™ (Incubating)** while undergoing incubation) in webpages, blog posts, slides, handouts, and package metadata. Depending on the context and writing style, use the full form sufficiently often so readers clearly understand the association of both the Asyncband project and the Asyncband software product with the Apache Software Foundation.
+The first and most prominent mentions of the project or software must use the full form **Apache Asyncband™** in webpages, blog posts, slides, handouts, and package metadata. Depending on the context and writing style, use the full form sufficiently often so readers clearly understand the association of both the Asyncband project and the Asyncband software product with the Apache Software Foundation.
 
 Source code is licensed under the Apache License, Version 2.0, which does not grant rights to use the project names, logos, or icons. Third-party distributions, forks, and commercial offerings must follow the [ASF Trademark Policy](https://www.apache.org/foundation/marks/) and use distinct branding.
 
