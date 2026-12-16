@@ -28,10 +28,10 @@
 	},
 	"devDependencies": {
 		"@docusaurus/module-type-aliases": "^3.10.2",
-		"@docusaurus/tsconfig": "^3.10.2",
 		"@docusaurus/types": "^3.10.2",
 		"@dprint/markdown": "^0.29.1",
 		"@types/node": "^26",
+		"@types/react": "^19.2.18",
 		"dprint": "^0.66.1",
 		"oxfmt": "^0.81.0",
 		"oxlint": "^1.96.0",
