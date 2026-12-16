@@ -2,7 +2,7 @@
 	"name": "asyncband-site",
 	"version": "0.0.0",
 	"private": true,
-	"description": "The website for Apache Asyncband (Incubating)",
+	"description": "The website for Apache Asyncband",
 	"homepage": "https://asyncband.apache.org/",
 	"license": "Apache-2.0",
 	"repository": {

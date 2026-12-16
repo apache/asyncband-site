@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Apache Asyncband (Incubating) Design System
+   Apache Asyncband Design System
    --------------------------------------------------------------------------
    "Sync. Signal. Coordinate." An engineering-grade visual system
    sharing its skeleton (ink scale, system typography, 4px rhythm, hairline
@@ -354,28 +354,6 @@ pre[class*='language-'] {
 	font-weight: 650;
 	letter-spacing: var(--ab-tracking-tight);
 	color: var(--ab-fg-strong);
-}
-
-.navbar__title::after {
-	margin-left: 0.5rem;
-	padding: 0.12rem 0.42rem;
-	border: 1px solid var(--ab-accent-border);
-	border-radius: var(--ab-radius-pill);
-	background: var(--ab-accent-subtle);
-	color: var(--ab-accent);
-	font-family: var(--ab-font-mono);
-	font-size: 0.6rem;
-	font-weight: 600;
-	letter-spacing: 0.08em;
-	line-height: 1.3;
-	text-transform: uppercase;
-	content: 'Incubating';
-}
-
-@media (max-width: 480px) {
-	.navbar__title::after {
-		display: none;
-	}
 }
 
 .header-github-link {

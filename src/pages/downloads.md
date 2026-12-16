@@ -1,14 +1,14 @@
 ---
 title: Downloads
-description: Official Apache source releases, PGP signatures, SHA-512 checksums, and crates.io convenience packages for Apache Asyncband™ (Incubating).
+description: Official Apache source releases, PGP signatures, SHA-512 checksums, and crates.io convenience packages for Apache Asyncband™.
 hide_table_of_contents: true
 ---
 
-# Apache Asyncband™ (Incubating) Downloads
+# Apache Asyncband™ Downloads
 
 ## Official Apache source releases
 
-Apache Asyncband™ (Incubating) software provides composable, runtime-agnostic concurrency primitives for async Rust. Its official distribution channel is the source release published through the ASF distribution system. The project maintains the current release line with monotonic releases rather than backporting to older release branches.
+Apache Asyncband™ software provides composable, runtime-agnostic concurrency primitives for async Rust. Its official distribution channel is the source release published through the ASF distribution system. The project maintains the current release line with monotonic releases rather than backporting to older release branches.
 
 The latest official release is **0.8.1**:
 
@@ -37,7 +37,7 @@ For full instructions, refer to the Apache guide on [verifying the integrity of 
 
 ## Rust convenience packages
 
-For day-to-day Rust development, Apache Asyncband (Incubating) also publishes convenience packages to [crates.io](https://crates.io/crates/asyncband) built from the official source release. These packages supplement the official Apache source release rather than replacing it:
+For day-to-day Rust development, Apache Asyncband also publishes convenience packages to [crates.io](https://crates.io/crates/asyncband) built from the official source release. These packages supplement the official Apache source release rather than replacing it:
 
 ```bash
 cargo add asyncband --features mutex
