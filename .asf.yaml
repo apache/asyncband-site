@@ -13,9 +13,11 @@ github:
     - website
   enabled_merge_buttons:
     squash: true
+    squash_commit_message: PR_TITLE
     merge: false
     rebase: false
   pull_requests:
+    allow_auto_merge: true
     del_branch_on_merge: true
   rulesets:
     - name: Protect site branches
