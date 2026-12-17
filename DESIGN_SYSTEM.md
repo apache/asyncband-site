@@ -36,7 +36,7 @@ The system separates structural mechanics from brand identity:
 
 ## 3. Rules that keep it coherent
 
-* **One accent**: Copper marks interaction, active states, and structural kickers; everything else stays on the ink ramp.
+* **One accent**: Copper marks interaction, active states, and structural kickers. The homepage hero uses soft tints of the four logo colors (`--ab-hero-*`). Two successively gentler curves and a straight edge echo the mark. The dotted texture stays in the desktop margins.
 * **Consume semantic tokens only**: Components reference `--ab-bg`, `--ab-surface`, `--ab-fg`, `--ab-accent`, and `--ab-border` rather than raw hex values.
 * **Verify every API and count**: Primitive counts and feature counts derive directly from `primitiveGroups` in `src/components/landing/data.ts`, kept in sync with `asyncband` releases.
 * **Zero third-party runtime assets**: All styles, scripts, icons, and author avatars resolve locally or inline at build time (`plugins/blog.ts`), enforced in CI by `scripts/check-external-assets.mjs`.

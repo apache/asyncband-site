@@ -3,7 +3,7 @@ import { useBaseUrlUtils } from '@docusaurus/useBaseUrl';
 import CodeBlock from '@theme/CodeBlock';
 import Heading from '@theme/Heading';
 import ThemedImage from '@theme/ThemedImage';
-import { useState, type ReactNode } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 import CodeTabs from './CodeTabs';
 import {
 	DOCS_URL,
@@ -19,10 +19,37 @@ import {
 } from './data';
 import styles from './styles.module.css';
 
+function HeroBand({ className, amplitude }: { className: string; amplitude: number }): ReactNode {
+	const id = useId();
+	const curve = `M0 0 C-${amplitude} 13 ${amplitude} 37 0 50`;
+
+	return (
+		<svg className={className} viewBox="0 0 100 50" preserveAspectRatio="none">
+			<defs>
+				<linearGradient id={`${id}-fill`} x2="9%" y2="100%">
+					<stop stopColor="var(--band-top)" />
+					<stop offset="57%" stopColor="var(--band-middle)" />
+					<stop offset="100%" stopColor="var(--band-bottom)" />
+				</linearGradient>
+				<linearGradient id={`${id}-edge`} x2="0" y2="100%">
+					<stop stopColor="currentColor" stopOpacity="0.48" />
+					<stop offset="48%" stopColor="currentColor" stopOpacity="0.11" />
+					<stop offset="100%" stopColor="currentColor" stopOpacity="0.4" />
+				</linearGradient>
+			</defs>
+			<path d={`${curve} H100 V0 Z`} fill={`url(#${id}-fill)`} />
+			<path d={curve} fill="none" stroke={`url(#${id}-edge)`} vectorEffect="non-scaling-stroke" />
+		</svg>
+	);
+}
+
 export function Hero(): ReactNode {
 	return (
 		<header className={styles.hero}>
-			<div className={`${styles.heroGrid} ab-grid-bg`} aria-hidden="true" />
+			<div className={styles.heroBands} aria-hidden="true">
+				<HeroBand className={styles.goldBand} amplitude={22} />
+				<HeroBand className={styles.blueBand} amplitude={5} />
+			</div>
 			<div className="ab-container">
 				<div className={styles.heroInner}>
 					<div>

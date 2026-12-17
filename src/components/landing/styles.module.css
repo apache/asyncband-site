@@ -80,6 +80,11 @@
 	border-color: var(--ab-border-strong);
 }
 
+.heroActions .btnSecondary {
+	background: color-mix(in srgb, var(--ab-hero-bg) 75%, transparent);
+	border-color: var(--hero-border);
+}
+
 .btnSecondary:hover {
 	color: var(--ab-fg-strong);
 	border-color: var(--ab-fg-strong);
@@ -98,22 +103,99 @@
 
 /* ===== Hero ============================================================== */
 .hero {
+	--hero-border: color-mix(in srgb, var(--ab-fg-strong) 14%, transparent);
 	position: relative;
 	overflow: hidden;
-	padding-top: clamp(2rem, 1.2rem + 2.5vw, 3.5rem);
-	padding-bottom: clamp(3.25rem, 2rem + 5vw, 5.5rem);
+	padding-block: clamp(3.5rem, 4.7vw, 4.875rem);
 }
 
-.heroGrid {
+@media (min-width: 997px) {
+	.hero::after {
+		--fade: max(10%, 50% - var(--ab-container) / 2 + 50px);
+		content: '';
+		position: absolute;
+		inset: 0;
+		background: radial-gradient(circle, var(--hero-border) 0.85px, transparent 1px) center top /
+			18px 18px;
+		mask-image: linear-gradient(
+			90deg,
+			#000a,
+			transparent var(--fade),
+			transparent calc(100% - var(--fade)),
+			#000a
+		);
+		pointer-events: none;
+	}
+}
+
+.heroBands {
+	--side-width: clamp(14%, 50% - var(--ab-container) / 2 - 4.5rem, 25%);
+	--strong-tint: 19%;
+	--medium-tint: 11%;
+	--soft-tint: 6%;
+	--red-edge: 27%;
 	position: absolute;
 	inset: 0;
-	-webkit-mask-image: radial-gradient(120% 90% at 70% 0%, #000 0%, transparent 72%);
-	mask-image: radial-gradient(120% 90% at 70% 0%, #000 0%, transparent 72%);
+	background: linear-gradient(
+		155deg,
+		color-mix(in srgb, var(--ab-hero-pink) var(--strong-tint), var(--ab-hero-bg)),
+		color-mix(in srgb, var(--ab-hero-pink) var(--soft-tint), var(--ab-hero-bg)) 42%
+	);
 	pointer-events: none;
+}
+
+:global([data-theme='dark']) .heroBands {
+	--strong-tint: 16%;
+	--medium-tint: 7%;
+	--soft-tint: 4%;
+	--red-edge: 34%;
+}
+
+/* Size the curves by height like the logo, with enough overlap to avoid seams. */
+.heroBands svg {
+	--band-top: color-mix(in srgb, var(--band-color) var(--top-tint), var(--ab-hero-bg));
+	--band-middle: color-mix(in srgb, var(--band-color) var(--soft-tint), var(--ab-hero-bg));
+	--band-bottom: color-mix(in srgb, var(--band-color) var(--medium-tint), var(--ab-hero-bg));
+	position: absolute;
+	top: 0;
+	height: 100%;
+	aspect-ratio: 2;
+	min-width: 40%;
+	max-width: 200%;
+	overflow: visible;
+}
+
+.goldBand {
+	--band-color: var(--ab-hero-gold);
+	--top-tint: var(--medium-tint);
+	color: var(--ab-hero-pink);
+	left: var(--side-width);
+}
+
+.blueBand {
+	--band-color: var(--ab-hero-blue);
+	--top-tint: var(--strong-tint);
+	color: var(--ab-hero-blue);
+	left: calc(50% - var(--ab-space-5));
+}
+
+.heroBands::after {
+	content: '';
+	position: absolute;
+	inset: 0 0 0 auto;
+	width: var(--side-width);
+	background: linear-gradient(
+		190deg,
+		color-mix(in srgb, var(--ab-hero-red) 17%, var(--ab-hero-bg)),
+		color-mix(in srgb, var(--ab-hero-red) var(--soft-tint), var(--ab-hero-bg)) 68%,
+		color-mix(in srgb, var(--ab-hero-red) var(--medium-tint), var(--ab-hero-bg))
+	);
+	border-left: 1px solid color-mix(in srgb, var(--ab-hero-red) var(--red-edge), transparent);
 }
 
 .heroInner {
 	position: relative;
+	z-index: 1;
 	display: grid;
 	grid-template-columns: minmax(0, 0.96fr) minmax(0, 1.04fr);
 	gap: clamp(2rem, 1rem + 3.5vw, 3.5rem);
@@ -128,9 +210,9 @@
 	font-size: var(--ab-text-display);
 	line-height: var(--ab-leading-tight);
 	font-weight: 700;
-	letter-spacing: var(--ab-tracking-tight);
+	letter-spacing: -0.041em;
 	color: var(--ab-fg-strong);
-	margin: var(--ab-space-5) 0 0;
+	margin: 1.25rem 0 0;
 }
 
 .heroTitleAccent {
@@ -138,27 +220,27 @@
 }
 
 .heroLede {
-	font-size: var(--ab-text-md);
-	line-height: var(--ab-leading-normal);
-	color: var(--ab-fg-muted);
-	margin: var(--ab-space-5) 0 0;
-	max-width: 35rem;
+	font-size: 1.0625rem;
+	line-height: 1.66;
+	color: color-mix(in srgb, var(--ab-fg-muted) 80%, var(--ab-fg-strong));
+	margin: 1.375rem 0 0;
+	max-width: 29rem;
 }
 
 .heroActions {
 	display: flex;
 	flex-wrap: wrap;
 	gap: var(--ab-space-3);
-	margin-top: var(--ab-space-6);
+	margin-top: 1.75rem;
 }
 
 .heroStats {
 	display: grid;
 	grid-template-columns: repeat(4, 1fr);
 	gap: var(--ab-space-4);
-	margin-top: var(--ab-space-8);
-	border-top: 1px solid var(--ab-border);
-	padding-top: var(--ab-space-5);
+	margin-top: 2.75rem;
+	border-top: 1px solid var(--hero-border);
+	padding-top: 1.25rem;
 }
 
 .heroStat {
@@ -169,7 +251,8 @@
 
 .heroStatValue {
 	font-family: var(--ab-font-mono);
-	font-size: var(--ab-text-xl);
+	font-size: 1.5625rem;
+	letter-spacing: -0.03em;
 	font-weight: 600;
 	color: var(--ab-fg-strong);
 	font-variant-numeric: tabular-nums;
@@ -177,10 +260,21 @@
 
 .heroStatLabel {
 	font-size: var(--ab-text-xs);
-	color: var(--ab-fg-subtle);
+	color: var(--ab-fg-muted);
 }
 
 /* ===== Code window ======================================================= */
+.heroAside {
+	--ab-code-bg: var(--ab-hero-code);
+	--ab-surface-2: var(--ab-hero-toolbar);
+}
+
+.heroAside .codeWindow {
+	border-color: var(--hero-border);
+	background: var(--ab-hero-bg);
+	box-shadow: var(--ab-hero-shadow);
+}
+
 .codeWindow {
 	border: 1px solid var(--ab-border);
 	border-radius: var(--ab-radius-lg);
@@ -275,7 +369,7 @@
 	padding: var(--ab-space-2) var(--ab-space-3) var(--ab-space-3);
 	font-family: var(--ab-font-mono);
 	font-size: var(--ab-text-xs);
-	color: var(--ab-fg-subtle);
+	color: var(--ab-fg-muted);
 	cursor: pointer;
 	white-space: nowrap;
 	transition:
@@ -319,6 +413,15 @@
 .codeBody :global(.token-line) {
 	white-space: inherit;
 	overflow-wrap: inherit;
+}
+
+.heroCodeBody pre {
+	line-height: 1.55;
+	padding: 4px 6px;
+}
+
+.heroCodeBody :global(.token.comment) {
+	color: var(--ab-hero-comment) !important;
 }
 
 /* ===== Use case showcase ================================================= */
@@ -872,6 +975,20 @@
 
 /* ===== Responsive ======================================================== */
 @media (max-width: 996px) {
+	.hero {
+		padding-top: clamp(2rem, 1.2rem + 2.5vw, 3.5rem);
+		padding-bottom: clamp(3.25rem, 2rem + 5vw, 5.5rem);
+	}
+
+	.heroBands {
+		--side-width: 25%;
+		mask-image: linear-gradient(170deg, #000a, #0006 32%, #0006 66%, #000c);
+	}
+
+	.blueBand {
+		left: 50%;
+	}
+
 	.heroInner,
 	.capabilityExplorer {
 		grid-template-columns: minmax(0, 1fr);
@@ -913,12 +1030,44 @@
 		grid-template-columns: minmax(0, 1fr);
 	}
 
+	.heroTitle {
+		font-size: clamp(2.6rem, 13vw, 3.55rem);
+	}
+
+	.heroLede {
+		font-size: var(--ab-text-base);
+	}
+
 	.heroStats {
+		margin-top: var(--ab-space-6);
 		grid-template-columns: repeat(2, minmax(0, 1fr));
 		gap: var(--ab-space-5) var(--ab-space-4);
 	}
 
 	.heroActions .btn {
 		flex: 1 1 auto;
+		padding-inline: var(--ab-space-4);
+	}
+
+	.heroAside .windowDots {
+		display: none;
+	}
+
+	.heroAside .windowTitle,
+	.codeTab {
+		font-size: var(--ab-text-2xs);
+	}
+
+	.codeTab {
+		padding-inline: 6px;
+	}
+
+	.heroCodeBody pre {
+		font-size: var(--ab-text-xs);
+		padding: 0;
+	}
+
+	.heroCodeBody pre code {
+		padding: var(--ab-space-3);
 	}
 }
