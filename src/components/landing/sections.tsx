@@ -231,7 +231,7 @@ export function PrimitivesCatalog(): ReactNode {
 		<section className={styles.section}>
 			<div className="ab-container">
 				<div className={styles.sectionHead}>
-					<span className="ab-eyebrow">API Map · v0.8.1</span>
+					<span className="ab-eyebrow">API Map · v0.9.0</span>
 					<Heading as="h2" id="primitives" className={styles.sectionTitle}>
 						{allPrimitives.length} primitives across {primitiveGroups.length} families.
 					</Heading>
@@ -352,7 +352,7 @@ export function FinalCta(): ReactNode {
 						<span className={`ab-eyebrow ${styles.finalEyebrow}`}>Start building</span>
 						<h2 className={styles.finalCtaTitle}>Add only the primitives you need.</h2>
 						<p className={styles.finalCtaLede}>
-							Apache Asyncband 0.8.1 ships as a verified ASF source release and on crates.io for
+							Apache Asyncband 0.9.0 ships as a verified ASF source release and on crates.io for
 							Rust 1.86.0 and newer.
 						</p>
 						<div className={styles.finalCtaActions}>
@@ -360,7 +360,7 @@ export function FinalCta(): ReactNode {
 								Read API Docs <span className={styles.btnArrow}>→</span>
 							</Link>
 							<Link className={`${styles.btn} ${styles.btnSecondary}`} to="/downloads/">
-								Download 0.8.1
+								Download 0.9.0
 							</Link>
 							<Link className={`${styles.btn} ${styles.btnSecondary}`} to="/community/">
 								Join the Community
