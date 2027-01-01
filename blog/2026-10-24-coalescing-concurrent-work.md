@@ -1,21 +1,21 @@
 ---
-title: "Coalescing Concurrent Work with Singleflight"
-description: "Use Apache Asyncband™'s singleflight Group to let overlapping calls share one execution, handle errors and cancellation, and choose between the group and the once family by whether results are retained."
-authors: [nanami]
+title: "Coalescing Concurrent Work with Singleflight and OnceMap"
+description: "Use Apache Asyncband™'s singleflight::Group and OnceMap to coalesce concurrent work by key, understand their core contracts and happens-before boundaries, and avoid depending on incidental scheduling details."
+authors: [nanami, tison]
 tags: [singleflight, once]
 ---
 
-Concurrent callers sometimes need the same expensive result at the same time: a short-lived credential that several requests must refresh, a remote directory that several operations need to exist, or a report that several queries want built. Running the work once per caller multiplies load on whatever produces the result, and every caller waits for its own duplicate execution.
+Concurrent callers sometimes need the same expensive result at the same time: a short-lived credential that several requests must refresh, a remote directory that several operations need to exist, or a parsed schema that several queries want loaded. Running the work once per caller multiplies load on whatever produces the result, and every caller waits for its own duplicate execution.
 
-Apache Asyncband™'s [`singleflight::Group`](https://docs.rs/asyncband/0.7.3/asyncband/singleflight/struct.Group.html) coalesces these calls: while work for a key is in flight, later callers for that key wait and, on success, receive a clone of the value. This post covers sharing one execution, what happens when the shared execution fails or is cancelled, and how to choose between a group and the `once` family, whose members retain completed state.
+Apache Asyncband™ provides two keyed work-coalescing primitives for this pattern: [`singleflight::Group`](https://docs.rs/asyncband/0.9.0/asyncband/singleflight/struct.Group.html) shares an in-flight execution without retaining its result, and [`OnceMap`](https://docs.rs/asyncband/0.9.0/asyncband/once/struct.OnceMap.html) shares an in-flight execution and caches the result until evicted. This post explains their shared model, what contracts and happens-before guarantees they actually provide (and what they deliberately leave unspecified), and how real callers compose them.
 
 <!-- truncate -->
 
-_The Asyncband APIs below are from version 0.7.3, with the `singleflight` features enabled._
+_The Asyncband APIs below are from version 0.9.0, with the `singleflight` and `once-map` features enabled. For single-slot initialization without a key table (`Once`, `OnceCell`, and `LazyCell`), see [Designing Asyncband's Once Family](/blog/2027/01/01/once-family-design)._
 
 ## Share one execution per key
 
-A group coalesces by key. [`work`](https://docs.rs/asyncband/0.7.3/asyncband/singleflight/struct.Group.html#method.work) takes a key and an async function; while the function for that key is running, later calls with the same key wait for its result instead of starting their own:
+Both [`singleflight::Group`](https://docs.rs/asyncband/0.9.0/asyncband/singleflight/struct.Group.html) and [`OnceMap`](https://docs.rs/asyncband/0.9.0/asyncband/once/struct.OnceMap.html) organize work into per-key entries. While an entry for a key is in flight, callers arriving for an equivalent key join that entry and wait for its result instead of running a second copy:
 
 ```rust
 use asyncband::singleflight::Group;
@@ -27,8 +27,8 @@ struct Credentials {
 impl Credentials {
     async fn refresh_token(&self) -> String {
         self.refreshes
-            .work("token", || async {
-                // one round trip to the issuer, no matter how many callers overlap
+            .work("token", async || {
+                // One round trip to the issuer while calls overlap.
                 issue_token().await
             })
             .await
@@ -36,46 +36,44 @@ impl Credentials {
 }
 ```
 
-Three callers that overlap run `issue_token` once. The first executes the function; the other two wait and each receive a clone of its value, so the value type must be `Clone`. Share an `Arc<T>` when the value is large or cloned often.
+Keys are independent: calls with different keys never wait on one another. Neither primitive limits overall concurrency across distinct keys; use a [`Semaphore`](https://docs.rs/asyncband/0.9.0/asyncband/semaphore/struct.Semaphore.html) when you need a global concurrency budget. Because shared results may be delivered to multiple callers, `V` must implement `Clone`; wrap large or non-`Clone` payloads in `Arc<T>`.
 
-Keys are independent: calls with different keys never share an execution. A group does not limit overall concurrency; it collapses duplicate executions for the same key.
+## Retain or release after completion
 
-## No cache after completion
+The single essential difference between the two primitives is what happens to the entry after a computation succeeds:
 
-When the function completes successfully, the group removes the key. A call that starts after the previous one finished executes its own function again. For the token sample this means that calls which do not overlap each issue a token. A real refresh path caches the token until near expiry and enters the group only on a cache miss; the group itself holds no value over for later calls.
+| Primitive                                                                                         | After completion                               | Detaching an entry                                                                                                                                                                            | Use                                                                                  |
+| ------------------------------------------------------------------------------------------------- | ---------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| [`singleflight::Group`](https://docs.rs/asyncband/0.9.0/asyncband/singleflight/struct.Group.html) | Entry is detached; later calls run again.      | [`forget`](https://docs.rs/asyncband/0.9.0/asyncband/singleflight/struct.Group.html#method.forget)                                                                                            | Collapse overlapping calls, optionally backed by your own cache or TTL policy.       |
+| [`OnceMap`](https://docs.rs/asyncband/0.9.0/asyncband/once/struct.OnceMap.html)                   | Value stays cached until removed or discarded. | [`remove`](https://docs.rs/asyncband/0.9.0/asyncband/once/struct.OnceMap.html#method.remove) / [`discard`](https://docs.rs/asyncband/0.9.0/asyncband/once/struct.OnceMap.html#method.discard) | Compute once per key and keep serving the cached value until explicitly invalidated. |
 
-When later callers should reuse a completed result, either compose the group with a cache of your own or use the `once` family below. The two production users at the end of this post both compose: the group collapses overlapping calls, and a separate cache retains the result for later callers.
+[`OnceMap`](https://docs.rs/asyncband/0.9.0/asyncband/once/struct.OnceMap.html) exposes [`compute`](https://docs.rs/asyncband/0.9.0/asyncband/once/struct.OnceMap.html#method.compute) and [`try_compute`](https://docs.rs/asyncband/0.9.0/asyncband/once/struct.OnceMap.html#method.try_compute) alongside non-waiting [`get`](https://docs.rs/asyncband/0.9.0/asyncband/once/struct.OnceMap.html#method.get), [`discard`](https://docs.rs/asyncband/0.9.0/asyncband/once/struct.OnceMap.html#method.discard), and [`remove`](https://docs.rs/asyncband/0.9.0/asyncband/once/struct.OnceMap.html#method.remove). Even though `OnceMap` lives under `asyncband::once` because it retains completed values, its keyed generation table and detachment model belong directly beside `singleflight::Group` rather than the single-slot [`Once` family](/blog/2027/01/01/once-family-design).
 
-## Errors, cancellation, and retries
+## Core contracts and happens-before boundaries
 
-`work` takes an infallible function. Use [`try_work`](https://docs.rs/asyncband/0.7.3/asyncband/singleflight/struct.Group.html#method.try_work) when the function can fail: it takes a function returning `Result<V, E>` and returns `Result<V, E>` to the caller.
+Rather than freezing internal data structures or scheduling details into public promises, `singleflight::Group` and `OnceMap` guarantee a small set of observable contracts:
 
-An error is returned only to the caller that ran the function, not shared with callers that joined. After an error, or if the active call is cancelled or panics, the next waiting caller takes over and runs its own function while any remaining callers keep waiting. The same key can therefore execute more than once while attempts fail.
+* **One active attempt per entry**: At most one `func` runs at a time for a given entry. Joining callers wait for that entry rather than starting a concurrent duplicate.
+* **Retryable failure and cancellation**: If the active attempt returns `Err` (in `try_work` / `try_compute`), panics, or its future is dropped, no value is published and the entry is not poisoned. Waiting or subsequent callers on that entry can run their own attempt. Errors from `try_work` / `try_compute` go only to the caller whose function returned them; to share errors with joined callers, use `work` / `compute` with `Result<T, E>`. If all callers on an uncompleted entry drop, the abandoned entry is removed.
+* **Publication happens-before**: Every memory write performed by the winning `func` before it returns happens-before any caller observes its published result through `work` / `try_work` (`Group`) or `compute` / `try_compute` / `get` / `remove` (`OnceMap`).
+* **Detachment isolation**: Calling `Group::forget`, `OnceMap::discard`, or `OnceMap::remove` detaches the current entry from the table. Callers that already joined the detached entry continue unaffected (and for `OnceMap`, its eventual result is not cached in the map), while later calls for the same key start a fresh entry independently. `OnceMap::remove` returns `Some(value)` only if the entry had already completed before eviction, and `None` when the key was absent or still in flight.
+* **Reentrancy boundary**: Key hashing, equality, and `Borrow::borrow` run under the internal table lock and must not reenter the same map or group. The computation `func` runs outside the lock, and must not await `work` / `compute` for an equivalent key on the same active entry.
 
-The function must not call `work` or `try_work` for its own key: it would wait for its own result. Calls for other keys proceed independently.
+## What is deliberately not guaranteed
 
-[`forget`](https://docs.rs/asyncband/0.7.3/asyncband/singleflight/struct.Group.html#method.forget) detaches a key's in-flight execution. Calls that already joined it keep their result; later callers start a fresh execution even while the old one is still running. Use it when an in-flight call is taking too long and newer callers should not queue behind it.
+Callers should not rely on incidental implementation behaviors that are outside the contract above:
 
-## Choosing between a group and the Once family
+* **Exact overlap cutover**: When a `singleflight` entry is finishing or racing with `forget` / `remove`, Asyncband does not promise a global wall-clock boundary for whether a concurrent arrival joins the finishing entry or starts a new one.
+* **Waiter promotion order on retry**: When an active attempt fails, panics, or is cancelled, another waiting caller may take over, but callers should not depend on a specific selection order among waiting tasks.
+* **Whether a returned value is moved or cloned**: Both primitives require `V: Clone` and may avoid cloning when no other caller still holds the entry, but whether a given call moves or clones depends on concurrent reference release timing and is not a contract.
+* **Visibility of writes made after `try_work` returns**: `singleflight::Group` synchronizes the winning `func` with callers that joined the same flight. It does not synchronize writes performed after `try_work` returns with a later flight that started after the entry detached.
 
-Asyncband's Once family retains completed state; a group does not. The members differ in what they retain:
+## In production: why the happens-before boundary matters
 
-| Asyncband API                                                                                     | After completion                                   | Use                                                                                             |
-| ------------------------------------------------------------------------------------------------- | -------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| [`singleflight::Group`](https://docs.rs/asyncband/0.7.3/asyncband/singleflight/struct.Group.html) | The key is removed; a later call executes again.   | Overlapping calls for a key share one execution.                                                |
-| [`OnceMap`](https://docs.rs/asyncband/0.7.3/asyncband/once/struct.OnceMap.html)                   | The value is retained until `remove` or `discard`. | Compute once per key and cache the result.                                                      |
-| [`OnceCell`](https://docs.rs/asyncband/0.7.3/asyncband/once/struct.OnceCell.html)                 | The value is retained.                             | Store one value from an initializer supplied at access time.                                    |
-| [`LazyCell`](https://docs.rs/asyncband/0.7.3/asyncband/once/struct.LazyCell.html)                 | The value is retained.                             | Initialize one value with a stored function; the in-flight future survives caller cancellation. |
-| [`Once`](https://docs.rs/asyncband/0.7.3/asyncband/once/struct.Once.html)                         | No value is stored.                                | Run a side effect once, without storing a value.                                                |
+Two real production users illustrate the last point directly.
 
-[`OnceMap`](https://docs.rs/asyncband/0.7.3/asyncband/once/struct.OnceMap.html) is the retained counterpart of a group. Its [`compute`](https://docs.rs/asyncband/0.7.3/asyncband/once/struct.OnceMap.html#method.compute) runs the function once per key and serves every later caller a clone of the stored value, until [`remove`](https://docs.rs/asyncband/0.7.3/asyncband/once/struct.OnceMap.html#method.remove) or [`discard`](https://docs.rs/asyncband/0.7.3/asyncband/once/struct.OnceMap.html#method.discard) drops the entry, after which the next call computes again. [`try_compute`](https://docs.rs/asyncband/0.7.3/asyncband/once/struct.OnceMap.html#method.try_compute) takes a `Result`-returning function, mirroring `try_work` on a group. Every successful lookup returns an owned clone of the value, so prefer `Arc<T>` entries when values are large or frequently shared.
+Reqsign signs Azure Storage requests with [user delegation keys](https://github.com/apache/reqsign/blob/92dd0187ba788bca2e380bce95c469c2b2557241/services/azure-storage/src/user_delegation_sas.rs#L770-L796). When a cached key expires, a burst of signing requests can miss at the same time and enter `try_work` under a key covering the cache entry and validity window. The closure re-checks the cache before calling Azure, and a failed request returns its error to the executing caller while letting a joined caller retry. Because Reqsign writes the fetched key to the cache [after `try_work` returns](https://github.com/apache/reqsign/blob/92dd0187ba788bca2e380bce95c469c2b2557241/services/azure-storage/src/user_delegation_sas.rs#L842-L845), there is a window after the flight detaches and before the cache write lands where a new caller misses both the flight and the cache and issues a second request.
 
-Failed, cancelled, or panicked attempts leave `OnceCell` and `OnceMap` entries available for another attempt. `Once` is likewise infallible, and a cancelled or panicked run is abandoned the same way: a later call runs again. `LazyCell` instead preserves the same in-flight future across caller cancellation, and a panic poisons the cell rather than starting another attempt.
+OpenDAL's Google Drive backend [creates directories on demand](https://github.com/apache/opendal/blob/9addb73a93f48a2dacd3ceed922ead98f28d0ed3/core/services/gdrive/src/path_index.rs#L288-L306) with the same pattern, keying a group by parent directory ID and entry name. Crucially, OpenDAL inserts the resolved ID into its path index **inside `try_work` before returning**: because the write completes before the flight detaches, any subsequent caller that starts a new flight and re-checks the index observes the published ID without a gap.
 
-## In production
-
-Reqsign signs Azure Storage requests with [user delegation keys](https://github.com/apache/reqsign/blob/92dd0187ba788bca2e380bce95c469c2b2557241/services/azure-storage/src/user_delegation_sas.rs#L770-L796). Because the keys expire, a burst of signing requests can simultaneously find the cached key missing. Reqsign keeps one group for these refreshes: on a cache miss, callers enter `try_work` with a key covering the cache entry and its validity window, so overlapping misses issue one request to Azure. The closure re-checks the cache before sending the request in case another call populated a usable key after the initial miss, and a failed request returns its error to the executing caller while letting a joined caller retry. However, Reqsign writes the fetched key to the cache [after `try_work` returns](https://github.com/apache/reqsign/blob/92dd0187ba788bca2e380bce95c469c2b2557241/services/azure-storage/src/user_delegation_sas.rs#L842-L845): a caller arriving after the flight finishes but before that write lands misses both the flight and the cache, issuing a second request unless the write completes before its closure's re-check runs.
-
-OpenDAL's Google Drive backend [creates directories on demand](https://github.com/apache/opendal/blob/9addb73a93f48a2dacd3ceed922ead98f28d0ed3/core/services/gdrive/src/path_index.rs#L288-L306), where concurrent operations on the same path would otherwise each query or create the same directory. The backend keys a group by the parent directory's ID and the new directory's name, re-checking the path index inside `try_work` before querying or creating the directory. Unlike Reqsign's after-return write, OpenDAL inserts the resolved ID into the path index before the shared execution returns: publishing inside the flight ensures that on success there is never a gap where the flight is gone and the index is still empty.
-
-For work that overlapping callers can share, a group collapses the duplicates and retains nothing. Combine it with a cache when later callers should reuse the result, or choose the `once` family when retention is the primary need.
+When you only need to collapse overlapping work and manage retention yourself, compose `singleflight::Group` with cache updates inside `func`. When you want keyed caching tied directly to the coalescing table, use `OnceMap`. When you only need single-slot initialization without a key table, see [Designing Asyncband's Once Family](/blog/2027/01/01/once-family-design).
