@@ -7,7 +7,7 @@ tags: [once, tokio]
 
 One-time initialization in async Rust looks simple until cancellation, retries, and concurrent observers enter the picture. Should a cancelled caller abandon initialization or keep the in-flight future alive? Should a panic leave the slot retryable or poison it permanently? Do waiting tasks only want to observe completion, or are they willing to supply an initializer if the leader fails?
 
-Apache Asyncband™ answers these questions with three small, orthogonal single-slot primitives in `asyncband::once`: [`Once`](https://docs.rs/asyncband/0.9.0/asyncband/once/struct.Once.html), [`OnceCell`](https://docs.rs/asyncband/0.9.0/asyncband/once/struct.OnceCell.html), and [`LazyCell`](https://docs.rs/asyncband/0.9.0/asyncband/once/struct.LazyCell.html). This post walks through their design, how Asyncband's `OnceCell` evolved from an early Tokio-derived starting point into a distinct `OnceState`-based design, and why keyed work coalescing (`OnceMap` and `singleflight::Group`) is best understood separately.
+Apache Asyncband™ answers these questions with three small, orthogonal single-slot primitives in `asyncband::once`: [`Once`](https://docs.rs/asyncband/0.9.0/asyncband/once/struct.Once.html), [`OnceCell`](https://docs.rs/asyncband/0.9.0/asyncband/once/struct.OnceCell.html), and [`LazyCell`](https://docs.rs/asyncband/0.9.0/asyncband/once/struct.LazyCell.html). This post walks through their design, how Asyncband's `OnceCell` evolved from an early Tokio-derived starting point into a distinct `OnceState`-based design, how downstream projects use them in production, and why keyed work coalescing (`OnceMap` and `singleflight::Group`) is best understood separately.
 
 <!-- truncate -->
 
@@ -74,6 +74,63 @@ Across `Once`, `OnceCell`, and `LazyCell`, callers rely on two essential synchro
 
 * **Publication happens-before**: Writes performed by the completing initializer before returning happen-before any caller observes completion (`Once::is_completed`, `Once::wait`, `Once::call_once`) or reads the published value (`OnceCell::get`, `OnceCell::wait`, `OnceCell::get_or_*`, `LazyCell::get`, `LazyCell::force*`).
 * **Exclusive initialization**: At most one initializer runs at a time; an initializer must not recursively await completion on the same cell (which would deadlock waiting for itself).
+
+## In production
+
+Downstream codebases tend to converge on four concrete patterns with `asyncband::once`, and almost all of them hinge on the exact semantics above: retryable `get_or_try_init`, `const fn` static slots, `OnceCell<()>` for fallible side effects, and non-triggering `get()`.
+
+### Deferred async clients behind synchronous builders
+
+Apache OpenDAL™ exposes synchronous `Builder::build` APIs, so storage backends whose clients or caches require async setup cannot connect during construction. Backends such as [`postgresql`](https://github.com/apache/opendal/blob/2aa21794fcdddc24f2ea4c5a128af8debac1d3ea/rust/services/postgresql/src/core.rs#L28-L65) (`pool: OnceCell<PgPool>`, along with `mysql`, `sqlite`, `mongodb`, `tikv`, and `surrealdb`) and the [`foyer` hybrid-cache backend](https://github.com/apache/opendal/blob/2aa21794fcdddc24f2ea4c5a128af8debac1d3ea/rust/services/foyer/src/core.rs#L287-L426) (`cache: Arc<OnceCell<Arc<HybridCache<FoyerKey, FoyerValue>>>>`) keep an empty `OnceCell` in their core state and initialize it on the first request with `get_or_try_init`. Concurrent requests share one in-flight setup, transient connection errors leave the cell empty for retry, and the `foyer` backend also uses `OnceCell::from_value` when a caller supplies a pre-built cache instance.
+
+### Per-reader handles, cached fallbacks, and fallible side effects
+
+OpenDAL also uses `OnceCell` at per-operation scope when several concurrent streams or writes share one resource:
+
+* **Shared lazy handles**: [`PositionReader`](https://github.com/apache/opendal/blob/2aa21794fcdddc24f2ea4c5a128af8debac1d3ea/rust/core/src/raw/oio/read/position_read.rs#L51-L87) stores `Arc<OnceCell<R::Handle>>` so concurrent range streams open the underlying handle once and share it (a pattern also used in [`HdfsNativeReader`](https://github.com/apache/opendal/blob/2aa21794fcdddc24f2ea4c5a128af8debac1d3ea/rust/services/hdfs-native/src/reader.rs#L41-L66)).
+* **Caching `Option<T>` outcomes**: [`HfReader`](https://github.com/apache/opendal/blob/2aa21794fcdddc24f2ea4c5a128af8debac1d3ea/rust/services/hf/src/reader.rs#L125-L184) pairs `resolved: OnceCell<Option<XetFileResponse>>` with `xet_group: OnceCell<XetDownloadStreamGroup>`. Storing `Option` inside `OnceCell` lets concurrent range reads cache even a `None` HTTP fallback while keeping transient resolution errors retryable.
+* **Fallible one-time side effects**: [`AzdlsLazyPositionWriter`](https://github.com/apache/opendal/blob/2aa21794fcdddc24f2ea4c5a128af8debac1d3ea/rust/services/azdls/src/writer.rs#L34-L53) keeps `created: OnceCell<()>` and runs `get_or_try_init(async || self.inner.create_if_needed().await)` before writing. Choosing `OnceCell<()>` over `Once` directly reflects the infallibility boundary: a failed remote `CreateFile` call must leave the slot empty so a later write can retry.
+
+### Process-wide `static` probes and per-instance checks
+
+Because `OnceCell::new` is `const fn`, callers can deduplicate expensive external probes in `static` slots without extra runtime setup. In the Git hook runner `prek`, [`haskell.rs`](https://github.com/j178/prek/blob/02305d8a99fce51cd0725e339e14d1cf68628c99/crates/prek/src/languages/haskell.rs#L17-L82) declares `static CABAL_UPDATE_ONCE: OnceCell<()>` so slow `cabal update` runs at most once per process while remaining retryable on subprocess errors, and [`lua.rs`](https://github.com/j178/prek/blob/02305d8a99fce51cd0725e339e14d1cf68628c99/crates/prek/src/languages/lua.rs#L25-L36) caches the parsed `lua -v` probe in a function-local `static OnceCell<LuaInfo>`. At instance scope, [`CachedInstallInfo`](https://github.com/j178/prek/blob/02305d8a99fce51cd0725e339e14d1cf68628c99/crates/prek/src/cli/run/install.rs#L174-L214) uses `health: OnceCell<bool>` with `get_or_init` so concurrent hooks sharing an installed environment run its async health check only once.
+
+Similarly, [GooseDB](https://github.com/GeeseLabs/goosedb/blob/521d405bb7af8168eff2d30a6b26a5319fc1b325/crates/goose-io/src/cache/caching/suffix.rs#L48-L59) keeps `persisted: OnceCell<bool>` on its lazy cache tier and populates it via `get_or_init` to probe once asynchronously whether an on-disk cache file already exists, avoiding both repeated filesystem metadata calls and accidental cold cache creation on unversioned reads.
+
+### Lazy cluster state with non-triggering inspection
+
+In ScopeDB, the distributed resource manager used `OnceCell<RwLock<Arc<PeerSnapshot>>>` when cluster membership was fetched lazily from the metadata service on first query demand. Query paths called `get_or_try_init` so concurrent queries coalesced behind one initial fetch while transient metadata errors stayed retryable, whereas background peer eviction called non-blocking `OnceCell::get` so it would never kick off a remote fetch before peer state existed:
+
+```rust
+use std::sync::Arc;
+
+use asyncband::once::OnceCell;
+use asyncband::rwlock::RwLock;
+
+struct ResourceManager {
+    peer_store: OnceCell<RwLock<Arc<PeerSnapshot>>>,
+}
+
+impl ResourceManager {
+    async fn peer_snapshot(&self) -> Result<Arc<PeerSnapshot>, Error> {
+        let store = self
+            .peer_store
+            .get_or_try_init(|| self.fetch_initial_peers())
+            .await?;
+        Ok(store.read().await.clone())
+    }
+
+    async fn evict_peer(&self, node_id: &str) {
+        // Eviction only applies to initialized state; never trigger a fetch here.
+        let Some(store) = self.peer_store.get() else {
+            return;
+        };
+        remove_peer(store, node_id).await;
+    }
+}
+```
+
+When ScopeDB later moved initial membership loading to eager server startup, that `OnceCell` collapsed back to a plain `RwLock`: a useful reminder to reserve `OnceCell` for genuinely demand-driven initialization rather than state already known at boot.
 
 ## Where the `Once` family ends and keyed coalescing begins
 
